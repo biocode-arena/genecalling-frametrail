@@ -1,0 +1,767 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "FrameTrail",
+  "category": "genecalling",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "src/frametrail.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "dna",
+      "label": "Contigs",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "cds",
+      "label": "Gene calls",
+      "format": "GFF3"
+    }
+  ],
+  "stages": [
+    {
+      "id": "prepare",
+      "title": "Read and group contigs",
+      "detail": "Mixed if ≥50 contigs, ≥1.5 Mb and GC SD ≥0.045 for mean <3 kb, else ≥0.03; seed 2–12 GC groups.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "dna"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            8,
+            8
+          ],
+          "snippet": "exec \"$DIR/frametrail\" \"$1\" \"$2\" \"${3:-8}\""
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            795,
+            798
+          ],
+          "snippet": "if (!readFasta(argv[1], C)) {"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            801,
+            818
+          ],
+          "snippet": "c.s[1][c.n - 1 - j] = b < 4 ? 3 - b : 4;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            825,
+            829
+          ],
+          "snippet": "bool mixed = nc >= 50 && total >= 1500000 && gcsd >= (meanLen < 3000 ? 0.045 : 0.03);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            889,
+            904
+          ],
+          "snippet": "int K = (int)max(2L, min(12L, total / 600000));"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            899,
+            904
+          ],
+          "snippet": "int k = (int)min((long)K - 1, accl * K / max(1L, total));"
+        }
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "title": "Seed coding models",
+      "detail": "Seed phase-specific order-5 Markov models from long ORFs with <20 % overlap; interpolation strength 200.",
+      "methods": [
+        "coding_model/markov_chain_models/interpolated_markov_model"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            60,
+            60
+          ],
+          "snippet": "double A = 200.0;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            141,
+            158
+          ],
+          "snippet": "cur[x] = (ck[x] + A * prev[x & lowmask]) / (n + A);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            435,
+            438
+          ],
+          "snippet": "for (int x = 0; x < 4096; x++) M.lo[f][x] = (float)(lp[x] - bgLogP[x]);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            588,
+            599
+          ],
+          "snippet": "double lminCod = min(300.0, max(60.0, 4.6 / max(1e-4, pstop)));"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            607,
+            624
+          ],
+          "snippet": "if (used * 5 >= (r - l)) continue;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            847,
+            850
+          ],
+          "snippet": "Model M = trainCluster(C, idx, code, nullptr, P.iters);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            908,
+            911
+          ],
+          "snippet": "models[k] = trainCluster(C, cl[k], 0, nullptr, P.iters);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            625,
+            628
+          ],
+          "snippet": "M.stype[ST_ATG] = 0.7f;"
+        }
+      ]
+    },
+    {
+      "id": "candidates",
+      "title": "Scan and score candidate ORFs",
+      "detail": "Score six-frame ATG/GTG/TTG and edge ORFs ≥90 bp; keep ≤150 starts per stop with positive combined scores.",
+      "methods": [
+        "candidate_generation/orf_enumeration/six_frame_orf_scan",
+        "candidate_generation/sequence_edges/partial_genes_at_sequence_edges"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            56,
+            57
+          ],
+          "snippet": "int minLen = 90;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            109,
+            113
+          ],
+          "snippet": "if (cd == TTG) return ST_TTG;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            195,
+            204
+          ],
+          "snippet": "for (int strand = 0; strand < 2; strand++) {"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            204,
+            219
+          ],
+          "snippet": "if (len < (edge ? P.minLenEdge : P.minLen)) continue;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            268,
+            283
+          ],
+          "snippet": "st.emplace_back(i, ST_EDGE);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            280,
+            283
+          ],
+          "snippet": "finalize(i, false);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            220,
+            226
+          ],
+          "snippet": "float ss = (float)(P.stW * M.stype[ty]);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            220,
+            226
+          ],
+          "snippet": "float w = cod + ss - (float)(ty == ST_EDGE ? P.Tedge : P.T) + (float)(P.lenBonus * len);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            252,
+            264
+          ],
+          "snippet": "nd.w = min(nd.w + min((float)P.upBonus * d, (float)P.upCap), bestW + 1e-4f * d);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            252,
+            264
+          ],
+          "snippet": "if (nd.w > 0) sc.nodes.push_back(nd);"
+        }
+      ]
+    },
+    {
+      "id": "chains",
+      "title": "Select gene chains",
+      "detail": "Dynamic programming; same/convergent/divergent overlaps ≤60/150/45 bp, with gap rewards and overlap costs.",
+      "methods": [
+        "gene_selection/global_optimisation/orf_chain_dynamic_programming",
+        "gene_selection/neighbour_terms/adjacent_gene_spacing_terms"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            58,
+            59
+          ],
+          "snippet": "int ovSame = 60, ovConv = 150, ovDiv = 45;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            331,
+            338
+          ],
+          "snippet": "double cand = sc.dp[j] + P.opB * (1.0 - (double)gap / P.opGap);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            346,
+            363
+          ],
+          "snippet": "double cand = sc.dp[j] - P.ovPen * ov + (nj.strand == ni.strand ? P.opB : 0.0);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            362,
+            372
+          ],
+          "snippet": "sc.dp[i] = ni.w + best;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            369,
+            372
+          ],
+          "snippet": "for (int i = totIdx; i >= 0; i = sc.prev[i]) out->push_back(nodes[i]);"
+        }
+      ]
+    },
+    {
+      "id": "refit",
+      "title": "Refit coding and start weights",
+      "detail": "Re-estimate coding from ≥600 bases and start-type enrichment from >27 selected non-edge starts.",
+      "methods": [
+        "model_training/self_training_on_input/iterative_reestimation",
+        "translation_initiation/start_codon_model/start_codon_type_weights"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            635,
+            637
+          ],
+          "snippet": "for (int it = 0; it < iters; it++) {"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            635,
+            647
+          ],
+          "snippet": "double tot = predictAll(C, idx, M, &genes);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            671,
+            680
+          ],
+          "snippet": "if (cl < 600) break;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            671,
+            677
+          ],
+          "snippet": "buildLo(M, cntp, bgLogP);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            674,
+            677
+          ],
+          "snippet": "double v = log((nTrue[t] / st) / (nCand[t] / sc));"
+        }
+      ]
+    },
+    {
+      "id": "motif",
+      "title": "Learn upstream motifs",
+      "detail": "Use starts with 20 upstream bases; fit a 6-base motif and 3–14-base spacers in 10 mixture updates.",
+      "methods": [
+        "translation_initiation/upstream_motif_models/learned_motif_matrix_with_spacer"
+      ],
+      "condition": "If ≥20 sites",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            446,
+            448
+          ],
+          "snippet": "if (!P.useRbs || sites.size() < 20) return;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            458,
+            477
+          ],
+          "snippet": "for (int it = 0; it < 10; it++) {"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            485,
+            505
+          ],
+          "snippet": "pi = min(0.95, max(0.02, cpi / sites.size()));"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            648,
+            650
+          ],
+          "snippet": "if (g.a >= 20) sites.push_back({idx[k], g.strand, g.a});"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            671,
+            680
+          ],
+          "snippet": "trainRBS(C, sites, M);"
+        }
+      ]
+    },
+    {
+      "id": "near_models",
+      "title": "Shortlist models by GC",
+      "detail": "For each contig, keep up to 3 active models with the nearest length-weighted GC centres.",
+      "methods": [
+        "model_training/model_choice/gc_content_selection"
+      ],
+      "condition": "If mixed",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            917,
+            924
+          ],
+          "snippet": "centre[k] = sl > 0 ? sg / sl : -1;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            930,
+            934
+          ],
+          "snippet": "if (alive[k]) near.emplace_back(fabs(C[i].gc - centre[k]), k);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            930,
+            934
+          ],
+          "snippet": "if ((int)near.size() > P.nearK) near.resize(P.nearK);"
+        }
+      ]
+    },
+    {
+      "id": "choose_models",
+      "title": "Choose each contig model",
+      "detail": "Assign each contig to the model with the largest gene-chain score; keep the calls on pass 3.",
+      "methods": [
+        "model_training/model_choice/best_score_selection"
+      ],
+      "condition": "If mixed",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            69,
+            69
+          ],
+          "snippet": "int emRounds = 2;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            913,
+            914
+          ],
+          "snippet": "for (int round = 0; round <= P.emRounds; round++) {"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            935,
+            945
+          ],
+          "snippet": "double t = predictContig(C[i], models[k], last ? &g : nullptr);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            938,
+            945
+          ],
+          "snippet": "if (last) genes[i].swap(gb);"
+        }
+      ]
+    },
+    {
+      "id": "refit_groups",
+      "title": "Refit contig groups",
+      "detail": "Refit for 2 iterations; deactivate groups <100 kb unless tied for largest.",
+      "methods": [
+        "model_training/self_training_on_input/cluster_then_retrain"
+      ],
+      "condition": "If mixed, passes 1–2",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            953,
+            971
+          ],
+          "snippet": "for (int i = 0; i < nc; i++) cl[assign[i]].push_back(i);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            967,
+            971
+          ],
+          "snippet": "models[k] = trainCluster(C, cl[k], 0, &models[k], 2);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            967,
+            971
+          ],
+          "snippet": "if (len < 100000 && len < maxLen) {"
+        }
+      ]
+    },
+    {
+      "id": "stop_sets",
+      "title": "Choose a stop-codon set",
+      "detail": "Re-predict; choose standard, no-TGA or no-TAG stops by score gain and read-through; gate mixed refits.",
+      "methods": [
+        "genetic_code_and_errors/translation_table_choice/score_selected_table"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            540,
+            544
+          ],
+          "snippet": "if (code != 1) stop[TGA] = true;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            847,
+            853
+          ],
+          "snippet": "tots[code] = predictAll(C, idx, M, &gs[code]);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            861,
+            869
+          ],
+          "snippet": "for (int code = 0; code < 3; code++) th.emplace_back(runHyp, code);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            875,
+            886
+          ],
+          "snippet": "bool ok = (readThrough && gain > 0) || gain > fabs(tots[0]) * P.codeMargin + 10.0;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            976,
+            983
+          ],
+          "snippet": "readThrough(C, mem, genes, mixModels[k], nX, cX);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            989,
+            999
+          ],
+          "snippet": "if (!(cX[code] >= 20 && r >= 0.5 && r >= base + 0.25)) continue;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            993,
+            999
+          ],
+          "snippet": "for (size_t m = 0; m < mem.size(); m++) genes[mem[m]].swap(g2[m]);"
+        }
+      ]
+    },
+    {
+      "id": "rescue",
+      "title": "Rescue a closed gene",
+      "detail": "Try the longest standard-stop ORF with ≥6 coding bases; append it with zero score if one exists.",
+      "methods": [],
+      "condition": "If no closed calls",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1007,
+            1016
+          ],
+          "snippet": "if (closed == 0) {"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1010,
+            1016
+          ],
+          "snippet": "collectLongOrfs(C[i], i, stop, 6, v);"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1019,
+            1028
+          ],
+          "snippet": "if (o.len > best.len) best = o;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1025,
+            1036
+          ],
+          "snippet": "memset(&nd, 0, sizeof(nd));"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1025,
+            1036
+          ],
+          "snippet": "genes[best.ci].push_back(nd);"
+        }
+      ]
+    },
+    {
+      "id": "write",
+      "title": "Write CDS coordinates",
+      "detail": "Write GFF3 with 1-based inclusive coordinates, strand and scores; include each terminal stop.",
+      "methods": [],
+      "condition": null,
+      "drops": "genes without terminal stops",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            209,
+            209
+          ],
+          "snippet": "int extra = closed ? 3 : 0;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            241,
+            247
+          ],
+          "snippet": "nd.r = end - 1;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1040,
+            1040
+          ],
+          "snippet": "FILE* out = fopen(argv[2], \"w\");"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1048,
+            1054
+          ],
+          "snippet": "if (g.open3) continue;"
+        },
+        {
+          "file": "src/frametrail.cpp",
+          "lines": [
+            1052,
+            1054
+          ],
+          "snippet": "C[i].name.c_str(), g.l + 1, g.r + 1, g.w, g.strand ? '-' : '+', ng, tn[g.type], g.cod,"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "prepare"
+    ],
+    [
+      "bootstrap"
+    ],
+    [
+      "candidates"
+    ],
+    [
+      "chains"
+    ],
+    [
+      "refit"
+    ],
+    [
+      "motif"
+    ],
+    [
+      "near_models"
+    ],
+    [
+      "choose_models"
+    ],
+    [
+      "refit_groups"
+    ],
+    [
+      "stop_sets"
+    ],
+    [
+      "rescue"
+    ],
+    [
+      "write"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 2,
+      "last_row": 5,
+      "label": "Up to 4 training passes per model"
+    },
+    {
+      "first_row": 6,
+      "last_row": 8,
+      "label": "3 assignments; refit after first 2"
+    }
+  ],
+  "bypass": []
+}

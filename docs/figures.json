@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Read and group contigs",
+    "Seed coding models",
+    "Scan and score candidate ORFs",
+    "Select gene chains",
+    "Refit coding and start weights",
+    "Learn upstream motifs",
+    "Shortlist models by GC",
+    "Choose each contig model",
+    "Refit contig groups",
+    "Choose a stop-codon set",
+    "Rescue a closed gene",
+    "Write CDS coordinates"
+  ],
+  "tool": "FrameTrail",
+  "category": "genecalling",
+  "ontology_task": "genecalling",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 34,
+  "tool_method_count": 12,
+  "ontology_outside_count": 2,
+  "ontology_alt": "FrameTrail ranks 1 of 20 in genecalling (Combined 93.6, SOTA baseline 83.4). It uses 12 ontology methods; 2 are outside the reference library (2 published in field)."
+}
