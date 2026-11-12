@@ -32,7 +32,7 @@
     {
       "id": "prepare",
       "title": "Read and group contigs",
-      "detail": "Mixed if ≥50 contigs, ≥1.5 Mb and GC SD ≥0.045 for mean <3 kb, else ≥0.03; seed 2–12 GC groups.",
+      "detail": "Mixed if ≥50 contigs, ≥1.5 Mb and GC SD ≥0.045 for mean contig length <3 kb, else ≥0.03; seed 2–12 GC groups.",
       "methods": [],
       "condition": null,
       "drops": null,
@@ -544,7 +544,7 @@
     {
       "id": "stop_sets",
       "title": "Choose a stop-codon set",
-      "detail": "Re-predict; choose standard, no-TGA or no-TAG stops by score gain and read-through; gate mixed refits.",
+      "detail": "Re-predict; choose standard/no-TGA/no-TAG by score gain and read-through; mixed refits need read-through.",
       "methods": [
         "genetic_code_and_errors/translation_table_choice/score_selected_table"
       ],

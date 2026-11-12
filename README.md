@@ -22,29 +22,12 @@ Rank 1 of 20 in the genecalling Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How FrameTrail works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-FrameTrail fits a three-periodic, interpolated fifth-order Markov model of coding sequence and a fifth-order background model to the input.
-Long open reading frames seed the coding model, followed by up to four rounds of prediction and re-estimation.
-Dynamic programming selects compatible genes within each contig using coding, start-codon and ribosome-binding-site scores, overlap penalties and an operon bonus.
-Nested genes are excluded.
-Starts are ATG, GTG or TTG; genes entering from a contig edge start at the first whole codon.
-The partial=10 attribute marks a missing 5-prime end relative to the gene strand.
-Genes that reach the 3-prime contig end without a stop take part in selection but are not written.
-Ambiguous codons count as neither starts nor stops, so predictions can cross them.
-In single mode, FrameTrail trains a separate model for each of three stop sets: TAA/TAG/TGA, TAA/TAG and TAA/TGA.
-An alternative replaces the standard set if it scores higher and passes a read-through test, or if its gain exceeds 5 percent of the absolute standard-model total plus 10.
-The test asks whether sequence beyond a predicted stop still scores as coding.
-This selects which codons end genes; it does not identify a translation table or distinguish the amino acids assigned by genetic codes 4 and 25.
-Mixed mode requires at least 50 contigs, 1.5 million bases and a length-weighted standard deviation of contig GC content of at least 3 percentage points, or 4.5 when mean contig length is below 3 kb.
-It starts with 2 to 12 GC groups, trains group models and refines contig assignments over two rounds.
-A group can change its stop set after a stricter read-through test and a higher retrained score.
-The header records only the last switch; CDS rows have no stop-set field.
-Normal start-codon candidates pay a per-gene penalty of 3 below 300,000 input bases and 6 otherwise; contig-edge candidates pay 3.
-Small inputs or groups can relax the seed-ORF length threshold or stop training when predictions cover fewer than 600 bases.
-Built-in start priors remain unless at least 28 non-edge genes support re-estimation.
-The ribosome-binding-site model stays off unless at least 20 eligible starts have 20 upstream bases.
-The normal minimum gene length is 90 bases.
-If no stop-terminated gene was selected, a final fallback can write an open reading frame as short as 9 bases.
-The program does not check output-write errors.
+- Refines a three-periodic, interpolated fifth-order Markov coding model seeded by long ORFs for up to four rounds
+- Tests TAA/TAG/TGA, TAA/TAG and TAA/TGA with separate models in single mode
+- Keeps the ribosome-binding-site model off unless at least 20 eligible starts have 20 upstream bases
+- Selects non-nested genes by dynamic programming with overlap penalties and an operon bonus
+- Omits genes reaching the 3-prime contig end without a stop, even though they take part in selection
+- Can write an ORF as short as 9 bases in a final fallback if no stop-terminated gene was selected
 
 ## Design compared with established tools
 
